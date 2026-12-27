@@ -1,0 +1,28 @@
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# 本地工具配置目录
+.claude/
+
+# 日志与系统文件
+*.log
+.DS_Store
+logs/
+
+# Node（前端为原生 ES Module，无构建产物）
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
