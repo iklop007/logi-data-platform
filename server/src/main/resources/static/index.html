@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智运物流数据平台 · LogiData</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563EB'/><text x='50' y='68' font-size='56' text-anchor='middle'>🚚</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="lib/echarts.min.js"></script>
+</head>
+<body>
+<div class="app">
+    <!-- ======================= 侧边导航 ======================= -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-mark">🚚</div>
+            <div class="logo-name">智运物流<small>数据平台 · LogiData</small></div>
+        </div>
+        <nav class="nav" id="nav">
+            <div class="nav-item active" data-page="overview"><span class="ico">📊</span>数据总览</div>
+            <div class="nav-item" data-page="vehicles"><span class="ico">🚛</span>车辆监控</div>
+            <div class="nav-item" data-page="drivers"><span class="ico">👤</span>司机画像</div>
+            <div class="nav-item" data-page="orders"><span class="ico">📦</span>货源与订单</div>
+            <div class="nav-item" data-page="pipeline"><span class="ico">⚡</span>实时链路</div>
+            <div class="nav-item" data-page="warehouse"><span class="ico">🗄️</span>数仓与质量</div>
+        </nav>
+        <div class="sidebar-foot">
+            技术栈<br>
+            Spring Boot 3 · Java 17 · H2<br>
+            Hive / Spark / Flink / Kafka<br>
+            <span style="color:var(--blue)">v1.0.0 · 演示环境</span>
+        </div>
+    </aside>
+
+    <!-- ======================= 主区域 ======================= -->
+    <main class="main">
+        <header class="topbar">
+            <div class="page-title" id="page-title">数据总览</div>
+            <div class="topbar-right">
+                <div class="live-badge"><span class="live-dot" id="dot-msg"></span>实时消息 <b id="top-msg-rate" class="mono">0</b> 条/秒</div>
+                <div class="live-badge"><span class="live-dot" id="dot-veh"></span>在线车辆 <b id="top-veh" class="mono">0</b></div>
+                <div class="live-badge" id="top-alerts" style="display:none"><span class="live-dot warn"></span>活跃告警 <b class="mono" style="color:var(--red)" id="top-alert-cnt">0</b></div>
+                <div class="clock" id="clock">--:--:--</div>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- ============ 页面1 数据总览 ============ -->
+            <section class="page active" id="page-overview">
+                <div class="kpi-grid" id="ov-kpis"></div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">近 7 日订单趋势 <span class="sub">订单量 / 履约量 / 准时量</span></div>
+                        <div class="chart" id="ov-trend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">订单状态分布 <span class="sub">全量宽表 dwd_order_info</span></div>
+                        <div class="chart" id="ov-status"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">区域货源热度 <span class="sub">ads_cargo_hot · 货量×频次加权</span></div>
+                        <div class="chart" id="ov-region"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">车队实时状态 <span class="sub">30 台车辆实时分布</span></div>
+                        <div class="chart" id="ov-fleet"></div>
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-head">数仓分层数据量 <span class="sub">ODS→DWD→DWS→ADS</span></div>
+                        <div class="chart chart-sm" id="ov-layers"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">实时告警流 <span class="sub">Flink / 数仓 / DQC</span></div>
+                        <div class="alert-list" id="ov-alerts"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">车辆类型分布 <span class="sub">运力结构</span></div>
+                        <div class="chart chart-sm" id="ov-types"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 页面2 车辆监控 ============ -->
+            <section class="page" id="page-vehicles">
+                <div class="grid-map">
+                    <div class="card map-card">
+                        <div class="card-head">
+                            城市路网 · 车辆实时监控
+                            <div class="map-legend">
+                                <span><i style="background:var(--blue)"></i>空闲</span>
+                                <span><i style="background:var(--green)"></i>运输中</span>
+                                <span><i style="background:var(--yellow)"></i>装货中</span>
+                                <span><i style="background:var(--slate)"></i>休息</span>
+                                <span><i style="background:#CBD5E1"></i>离线</span>
+                                <span><i style="background:var(--red)"></i>漂移点</span>
+                            </div>
+                        </div>
+                        <canvas id="map-canvas"></canvas>
+                    </div>
+                    <div class="card veh-detail" id="veh-panel">
+                        <div class="card-head">车辆详情</div>
+                        <div class="empty" id="veh-empty">点击地图车辆或左侧列表<br>查看实时轨迹与统计</div>
+                        <div id="veh-info" style="display:none"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        车队清单
+                        <div class="chips" id="veh-filter">
+                            <span class="chip active" data-s="">全部</span>
+                            <span class="chip" data-s="空闲">空闲</span>
+                            <span class="chip" data-s="运输中">运输中</span>
+                            <span class="chip" data-s="装货中">装货中</span>
+                            <span class="chip" data-s="休息">休息</span>
+                            <span class="chip" data-s="离线">离线</span>
+                        </div>
+                    </div>
+                    <div class="table-wrap" id="veh-table-wrap"></div>
+                </div>
+            </section>
+
+            <!-- ============ 页面3 司机画像 ============ -->
+            <section class="page" id="page-drivers">
+                <div class="grid-driver">
+                    <div class="card">
+                        <div class="card-head">司机列表 <span class="sub">按综合评分排序</span></div>
+                        <div class="table-wrap" id="drv-table-wrap"></div>
+                    </div>
+                    <div class="card" id="drv-panel">
+                        <div class="card-head">画像详情 <span class="sub">五维评分 · 标签体系 · 7日趋势</span></div>
+                        <div class="empty" id="drv-empty">选择左侧司机查看画像详情</div>
+                        <div id="drv-detail" style="display:none"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">标签分布 <span class="sub">行为统计 / 模型预测 / 基础属性</span></div>
+                        <div class="chart" id="drv-tags"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">司机等级分布 <span class="sub">初级 / 熟练 / 资深 / 金牌</span></div>
+                        <div class="chart" id="drv-levels"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 页面4 货源与订单 ============ -->
+            <section class="page" id="page-orders">
+                <div class="tabs" id="order-tabs">
+                    <div class="tab active" data-tab="cargo">货源池</div>
+                    <div class="tab" data-tab="order">订单列表</div>
+                    <div class="tab" data-tab="dispatch">派单记录</div>
+                </div>
+                <div class="tab-pane active" id="tab-cargo">
+                    <div class="card">
+                        <div class="card-head">
+                            货源池 <span class="sub">待调度货源可执行"智能调度"派单</span>
+                            <button class="btn btn-primary btn-sm" id="btn-refresh-cargo">🔄 刷新</button>
+                        </div>
+                        <div class="table-wrap" id="cargo-table-wrap"></div>
+                    </div>
+                </div>
+                <div class="tab-pane" id="tab-order">
+                    <div class="card">
+                        <div class="card-head">
+                            订单列表
+                            <div class="chips" id="order-filter">
+                                <span class="chip active" data-s="">全部</span>
+                                <span class="chip" data-s="待接单">待接单</span>
+                                <span class="chip" data-s="已接单">已接单</span>
+                                <span class="chip" data-s="装货中">装货中</span>
+                                <span class="chip" data-s="运输中">运输中</span>
+                                <span class="chip" data-s="已送达">已送达</span>
+                                <span class="chip" data-s="调度失败">调度失败</span>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="order-table-wrap"></div>
+                    </div>
+                </div>
+                <div class="tab-pane" id="tab-dispatch">
+                    <div class="card">
+                        <div class="card-head">派单记录 <span class="sub">打分明细留存，供算法团队特征权重复盘</span></div>
+                        <div class="table-wrap" id="dispatch-table-wrap"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 页面5 实时链路 ============ -->
+            <section class="page" id="page-pipeline">
+                <div class="kpi-grid" id="pl-kpis"></div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">Topic 实时速率 <span class="sub">逐秒吞吐 · 滑动 5 分钟</span></div>
+                        <div class="chart" id="pl-rates"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">Flink 算子运行状态</div>
+                        <div class="table-wrap" id="pl-operator-wrap" style="max-height:324px"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">Topic 消费详情 <span class="sub">速率 / 消费位点滞后 Lag</span></div>
+                        <div id="pl-topics"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">窗口聚合结果 <span class="sub">10s 窗口 · 车辆维度（Flink Window）</span></div>
+                        <div id="pl-windows"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head">实时链路架构 <span class="sub">Kafka → Flink → 数仓分层 → 应用</span></div>
+                    <div class="arch-flow" id="pl-arch"></div>
+                </div>
+            </section>
+
+            <!-- ============ 页面6 数仓与数据质量 ============ -->
+            <section class="page" id="page-warehouse">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">数仓分层血缘 <span class="sub">订单主题域 · 数据地图</span></div>
+                        <div class="chart" id="wh-lineage"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">ETL 任务调度 <span class="sub">Airflow 调度 · 15s 演示轮询</span></div>
+                        <div class="table-wrap" id="wh-task-wrap" style="max-height:324px"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">任务耗时与性能优化 <span class="sub">平均耗时 vs 最近一次</span></div>
+                        <div class="chart" id="wh-duration"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">分层数据量 <span class="sub">明细 / 汇总 / 应用 / 维度</span></div>
+                        <div class="chart" id="wh-layers"></div>
+                    </div>
+                </div>
+
+                <div class="section-title">数据质量中心 DQC</div>
+                <div class="kpi-grid" id="dqc-kpis"></div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">DQC 规则清单 <span class="sub">唯一性 / 完整性 / 准确性 / 一致性 / 时效性</span></div>
+                        <div class="table-wrap" id="dqc-rule-wrap"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">最近检查结果 <span class="sub">每 60 秒巡检一轮</span></div>
+                        <div class="table-wrap" id="dqc-result-wrap"></div>
+                    </div>
+                </div>
+
+                <div class="section-title">特征工程 · 算法协作</div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head">特征库目录 <span class="sub">feature_store · 血缘与覆盖率</span></div>
+                        <div class="table-wrap" id="feat-table-wrap"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">
+                            特征样本预览
+                            <div class="chips" id="feat-tabs">
+                                <span class="chip active" data-c="driver">司机特征</span>
+                                <span class="chip" data-c="vehicle">车辆特征</span>
+                                <span class="chip" data-c="spatial">时空特征</span>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="feat-sample-wrap"></div>
+                    </div>
+                </div>
+
+                <div class="section-title">数据治理</div>
+                <div class="gov-grid" id="gov-grid"></div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<!-- ======================= 智能调度弹窗 ======================= -->
+<div class="modal-backdrop" id="modal">
+    <div class="modal">
+        <div class="modal-head">
+            <span>智能调度 · 候选车辆打分</span>
+            <button class="modal-close" id="modal-close">✕</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-foot">
+            <button class="btn btn-ghost" id="modal-cancel">取消</button>
+            <button class="btn btn-yellow" id="modal-confirm">🚛 确认派单（最优车辆）</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
