@@ -1,0 +1,8 @@
+# 数据质量巡检 / 特征分析脚本依赖（Airflow 节点安装）
+pyhive==0.7.0          # Hive 连接
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1          # 相关性分析（可选）
+thrift==0.20.0
+sasl==0.3.1            # Hive Kerberos 认证（生产）
+requests==2.32.3       # 企业微信告警 webhook
